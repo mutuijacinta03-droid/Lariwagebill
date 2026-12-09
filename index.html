@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Proposed Lari Affordable Housing Project — Weekly Wagebill &amp; Site Attendance</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- SheetJS with cell styling support -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+  <!-- jsPDF & AutoTable for direct PDF export -->
+  <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.2/dist/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+  <!-- Top Application Header -->
+  <header class="app-header">
+    <div class="brand-area">
+      <div class="brand-badge">LARI AHP</div>
+      <div>
+        <h1>PROPOSED LARI AFFORDABLE HOUSING PROJECT</h1>
+        <p class="subtitle">Weekly Wagebill, Daily Site Attendance, Payment Period &amp; Archive System</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button type="button" class="btn btn-outline" id="btn-user-profile" title="Operator Session">
+        <span class="status-dot"></span>
+        <span id="current-operator-label">Daniel Ndolo (Admin)</span>
+      </button>
+      <button type="button" class="btn btn-excel" id="btn-export-excel">Download Excel (.xlsx)</button>
+      <button type="button" class="btn btn-pdf" id="btn-export-pdf">Download PDF (.pdf)</button>
+      <button type="button" class="btn btn-secondary" id="btn-print-sheet">Print Sheet</button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+    <!-- Week Metadata & Summary Strip -->
+    <section class="meta-card">
+      <div class="meta-grid">
+        <div class="field-group">
+          <label for="meta-project">Project Title</label>
+          <input type="text" id="meta-project" value="PROPOSED LARI AFFORDABLE HOUSING PROJECT" />
+        </div>
+        <div class="field-group">
+          <label for="meta-wb-no">Wagebill No.</label>
+          <input type="text" id="meta-wb-no" value="WB-009" />
+        </div>
+        <div class="field-group">
+          <label for="meta-week-start">Week Starting</label>
+          <input type="text" id="meta-week-start" value="29/11/2026" placeholder="DD/MM/YYYY" />
+        </div>
+        <div class="field-group">
+          <label for="meta-week-end">Week Ending</label>
+          <input type="text" id="meta-week-end" value="05/12/2026" placeholder="DD/MM/YYYY" />
+        </div>
+        <div class="field-group">
+          <label for="meta-std-hours">Std. Hours / Day</label>
+          <input type="number" id="meta-std-hours" value="8" min="1" max="24" step="0.5" />
+        </div>
+      </div>
+
+      <!-- KPI Strip -->
+      <div class="kpi-strip">
+        <div class="kpi-box">
+          <span class="kpi-label">Active Workers / Items</span>
+          <strong class="kpi-value" id="kpi-workers">0</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Total Gross Pay (KES)</span>
+          <strong class="kpi-value" id="kpi-gross">0.00</strong>
+        </div>
+        <div class="kpi-box">
+          <span class="kpi-label">Total Overtime Pay (KES)</span>
+          <strong class="kpi-value" id="kpi-overtime">0.00</strong>
+        </div>
+        <div class="kpi-box kpi-highlight">
+          <span class="kpi-label">Grand Total Pay (KES)</span>
+          <strong class="kpi-value" id="kpi-total">0.00</strong>
+        </div>
+        <div class="kpi-box kpi-paid">
+          <span class="kpi-label">Paid Amount (KES)</span>
+          <strong class="kpi-value" id="kpi-paid">0.00</strong>
+        </div>
+        <div class="kpi-box kpi-unpaid">
+          <span class="kpi-label">Unpaid Balance (KES)</span>
+          <strong class="kpi-value" id="kpi-unpaid">0.00</strong>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs & Toolbar -->
+    <section class="toolbar-bar">
+      <nav class="tab-nav" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="wagebill">1. Weekly Wagebill</button>
+        <button type="button" class="tab-btn" data-tab="attendance">2. Daily Site Attendance</button>
+        <button type="button" class="tab-btn" data-tab="payment">3. Payment Period</button>
+        <button type="button" class="tab-btn" data-tab="archive">4. Weekly Archive &amp; Backup</button>
+      </nav>
+
+      <div class="filter-controls">
+        <select id="filter-category" aria-label="Filter by Category">
+          <option value="ALL">All Categories</option>
+        </select>
+        <input type="search" id="search-worker" placeholder="Search name, ID, phone, category..." />
+        <button type="button" class="btn btn-primary" id="btn-open-add-worker">+ Add Worker / Item</button>
+        <button type="button" class="btn btn-secondary" id="btn-save-archive">Save Week to Archive</button>
+      </div>
+    </section>
+
+    <!-- TAB 1: WEEKLY WAGEBILL -->
+    <section class="tab-panel active" id="panel-wagebill">
+      <div class="sheet-banner">
+        <div class="sheet-banner-title" id="banner-project-title">PROPOSED LARI AFFORDABLE HOUSING PROJECT</div>
+        <div class="sheet-banner-sub">WEEKLY WAGEBILL</div>
+        <div class="sheet-banner-meta">
+          <span><strong>Week Starting:</strong> <span id="banner-week-start">29/11/2026</span></span>
+          <span><strong>Week Ending:</strong> <span id="banner-week-end">05/12/2026</span></span>
+          <span><strong>Wagebill No.:</strong> <span id="banner-wb-no">WB-009</span></span>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="wagebill-table" id="wagebill-table">
+          <thead>
+            <tr>
+              <th>CATEGORY</th>
+              <th>NAME</th>
+              <th>ID NO.</th>
+              <th>PHONE NO.</th>
+              <th class="num">DAYS</th>
+              <th class="num">DAY RATE / KES</th>
+              <th class="num">HOURLY RATE</th>
+              <th class="num">GROSS PAY / KES</th>
+              <th class="num">OT HRS</th>
+              <th class="num">OVERTIME PAY / KES</th>
+              <th class="num">TOTAL PAY / KES</th>
+              <th class="center">PAYMENT</th>
+              <th class="center no-print">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="wagebill-tbody"></tbody>
+          <tfoot>
+            <tr class="grand-total-row">
+              <td colspan="7"><strong>TOTAL WEEKLY WAGEBILL (KES)</strong></td>
+              <td class="num" id="foot-gross">0.00</td>
+              <td></td>
+              <td class="num" id="foot-ot">0.00</td>
+              <td class="num" id="foot-total">0.00</td>
+              <td colspan="2"></td>
+            </tr>
+          </tfoot>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: DAILY SITE ATTENDANCE -->
+    <section class="tab-panel" id="panel-attendance">
+      <div class="panel-header-bar">
+        <div>
+          <h2>Daily Site Attendance Register (Sun – Sat)</h2>
+          <p>Toggle daily attendance or enter overtime hours per worker. Days worked and pay update automatically on the wagebill.</p>
+        </div>
+        <div class="panel-actions">
+          <button type="button" class="btn btn-secondary" id="btn-mark-all-6">Set Active Crew to 6 Days</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="attendance-table">
+          <thead>
+            <tr>
+              <th>CATEGORY</th>
+              <th>NAME</th>
+              <th class="center">SUN</th>
+              <th class="center">MON</th>
+              <th class="center">TUE</th>
+              <th class="center">WED</th>
+              <th class="center">THU</th>
+              <th class="center">FRI</th>
+              <th class="center">SAT</th>
+              <th class="num">DAYS</th>
+              <th class="num">OT HRS</th>
+              <th class="num">DAY RATE</th>
+              <th class="num">TOTAL PAY (KES)</th>
+            </tr>
+          </thead>
+          <tbody id="attendance-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: PAYMENT PERIOD HIGHLIGHTING -->
+    <section class="tab-panel" id="panel-payment">
+      <div class="panel-header-bar">
+        <div>
+          <h2>Payment Period Disbursement &amp; Highlighting</h2>
+          <p>Highlight workers who have been paid during the disbursement period. Paid rows appear highlighted in green on screen, in Excel (.xlsx), and in PDF exports.</p>
+        </div>
+        <div class="panel-actions">
+          <select id="filter-payment-status">
+            <option value="ALL">Show All Workers</option>
+            <option value="PAID">Paid Only</option>
+            <option value="UNPAID">Unpaid Only</option>
+          </select>
+          <button type="button" class="btn btn-paid-action" id="btn-mark-filtered-paid">Highlight Filtered as Paid</button>
+          <button type="button" class="btn btn-secondary" id="btn-clear-all-paid">Clear All Highlights</button>
+        </div>
+      </div>
+
+      <div class="table-wrapper">
+        <table class="payment-table">
+          <thead>
+            <tr>
+              <th class="center">PAID STATUS</th>
+              <th>CATEGORY</th>
+              <th>NAME</th>
+              <th>ID NO.</th>
+              <th>PHONE NO.</th>
+              <th class="num">DAYS</th>
+              <th class="num">TOTAL PAY (KES)</th>
+              <th>PAYMENT REF / M-PESA / NOTE</th>
+              <th>DATE PAID</th>
+            </tr>
+          </thead>
+          <tbody id="payment-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: WEEKLY ARCHIVE & EXCEL/JSON BACKUP -->
+    <section class="tab-panel" id="panel-archive">
+      <div class="panel-header-bar">
+        <div>
+          <h2>Weekly Wagebill Archive &amp; Excel / Backup Sync</h2>
+          <p>Search past weekly wagebills by Wagebill No., Week Starting/Ending date, or worker name, load any archived week, or import/export Excel &amp; JSON backups.</p>
+        </div>
+        <div class="panel-actions">
+          <label class="btn btn-secondary file-label">
+            Import Excel (.xlsx/.csv)
+            <input type="file" id="input-import-excel" accept=".xlsx,.xls,.csv" hidden />
+          </label>
+          <button type="button" class="btn btn-secondary" id="btn-export-backup-json">Download Full Backup (.json)</button>
+          <label class="btn btn-secondary file-label">
+            Restore Backup (.json)
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+          <button type="button" class="btn btn-primary" id="btn-new-week-sheet">+ Start New Week</button>
+        </div>
+      </div>
+
+      <div class="archive-search-box">
+        <input type="search" id="archive-search-input" placeholder="Search archived wagebills by Wagebill No. (e.g. WB-009), date (29/11/2026), or worker name..." />
+      </div>
+
+      <div class="archive-grid" id="archive-list"></div>
+    </section>
+  </main>
+
+  <!-- ADD / EDIT WORKER MODAL -->
+  <div class="modal-backdrop hidden" id="worker-modal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3 id="worker-modal-title">Add Worker / Line Item</h3>
+        <button type="button" class="modal-close" id="btn-close-worker-modal">&times;</button>
+      </div>
+      <form id="worker-form">
+        <input type="hidden" id="edit-worker-id" />
+        <div class="form-grid">
+          <div class="field-group">
+            <label for="w-section">Section Group</label>
+            <select id="w-section" required>
+              <option value="CASUALS">CASUALS</option>
+              <option value="UNSKILLED LABOUR">UNSKILLED LABOUR</option>
+              <option value="SEMI SKILLED LABOUR">SEMI SKILLED LABOUR</option>
+              <option value="SKILLED LABOUR">SKILLED LABOUR</option>
+              <option value="BACKHOLE OPERATORS">BACKHOLE OPERATORS</option>
+              <option value="BATCHING PLANT">BATCHING PLANT</option>
+              <option value="OFFICE TEAM">OFFICE TEAM</option>
+              <option value="MANAGEMENT">MANAGEMENT</option>
+              <option value="SUPERVISORS">SUPERVISORS</option>
+              <option value="SAFETY/FIRST AIDER">SAFETY/FIRST AIDER</option>
+              <option value="STORE-KEEPERS">STORE-KEEPERS</option>
+              <option value="SECURITY TEAM">SECURITY TEAM</option>
+              <option value="COOK">COOK</option>
+              <option value="SPECIAL ARRANGEMENTS">SPECIAL ARRANGEMENTS</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="w-category">Category Label (Row Col 1)</label>
+            <input type="text" id="w-category" placeholder="e.g. Unskilled Labour" required />
+          </div>
+          <div class="field-group">
+            <label for="w-name">Full Name / Item Description</label>
+            <input type="text" id="w-name" required />
+          </div>
+          <div class="field-group">
+            <label for="w-idno">ID No.</label>
+            <input type="text" id="w-idno" value="0" />
+          </div>
+          <div class="field-group">
+            <label for="w-phone">Phone No.</label>
+            <input type="text" id="w-phone" value="0" />
+          </div>
+          <div class="field-group">
+            <label for="w-days">Days Worked</label>
+            <input type="number" id="w-days" min="0" max="7" step="0.5" value="6" required />
+          </div>
+          <div class="field-group">
+            <label for="w-rate">Daily Rate (KES)</label>
+            <input type="number" id="w-rate" min="0" step="0.01" value="600" required />
+          </div>
+          <div class="field-group">
+            <label for="w-hourly-rate">Hourly Rate (Auto or Custom KES/hr)</label>
+            <input type="number" id="w-hourly-rate" min="0" step="0.01" placeholder="Auto = Daily Rate / Std Hours" />
+          </div>
+          <div class="field-group">
+            <label for="w-ot-hours">Overtime Hours</label>
+            <input type="number" id="w-ot-hours" min="0" step="0.25" value="0" />
+          </div>
+          <div class="field-group">
+            <label for="w-ot-pay">Overtime Pay Override (KES)</label>
+            <input type="number" id="w-ot-pay" min="0" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-worker-modal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Entry</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- OPERATOR LOGIN / SESSION MODAL -->
+  <div class="modal-backdrop hidden" id="login-modal">
+    <div class="modal-card modal-sm">
+      <div class="modal-header">
+        <h3>Site Operator Login &amp; Role</h3>
+        <button type="button" class="modal-close" id="btn-close-login-modal">&times;</button>
+      </div>
+      <form id="login-form">
+        <div class="field-group">
+          <label for="login-username">Username</label>
+          <input type="text" id="login-username" value="daniel.ndolo" required />
+        </div>
+        <div class="field-group">
+          <label for="login-password">Passcode</label>
+          <input type="password" id="login-password" value="lari2026" required />
+        </div>
+        <div class="field-group">
+          <label for="login-role">Role</label>
+          <select id="login-role">
+            <option value="Admin">Admin / Project Manager</option>
+            <option value="Quantity Surveyor">Quantity Surveyor</option>
+            <option value="Timekeeper">Site Timekeeper</option>
+          </select>
+        </div>
+        <p class="helper-text">Default credentials: <code>daniel.ndolo</code> / <code>lari2026</code></p>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-login-modal">Close</button>
+          <button type="submit" class="btn btn-primary">Switch Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
